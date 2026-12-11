@@ -1,0 +1,5 @@
+Factory,Region,Orders,Avg_Lead_Time,Lead_Time_Std,Avg_Distance_km,Total_Profit,Cluster,Cluster Name
+Secret Factory,Atlantic,72,1349.25,280.72,1147.31,1499.85,1,Cluster 1
+Secret Factory,Gulf,37,1332.54,304.83,1134.72,480.0,1,Cluster 1
+Wicked Choccy's,Pacific,1342,1329.1,266.22,3422.41,12067.41,0,Cluster 0
+Lot's O' Nuts,Atlantic,1661,1326.83,255.99,3232.64,15315.63,0,Cluster 0

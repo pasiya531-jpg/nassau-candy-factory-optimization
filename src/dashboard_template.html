@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nassau Candy - Factory Reallocation & Shipping Optimization</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2430;--mut:#5b6675;--line:#d9dfe8;--blue:#1f6feb;--green:#2da44e;--amber:#bf8700;--red:#cf222e;}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#1f3a5f;color:#fff;padding:16px 24px}
+header h1{margin:0;font-size:20px} header p{margin:4px 0 0;opacity:.8;font-size:13px}
+.layout{display:flex;gap:18px;padding:18px 24px;align-items:flex-start}
+aside{width:270px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;position:sticky;top:10px}
+aside h3{margin:0 0 10px;font-size:15px}
+aside label{display:block;font-weight:600;margin:12px 0 4px;font-size:13px}
+aside select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px}
+aside .chk{display:block;font-weight:400;margin:2px 0}
+aside input[type=range]{width:100%}
+.hint{color:var(--mut);font-size:12px}
+main{flex:1;min-width:0}
+.warn{background:#fff8e1;border:1px solid #f0d58a;border-radius:8px;padding:10px 14px;margin-bottom:14px;line-height:1.5}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:#eef2f8}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#eef4ff;border:1px solid #cfdcf6;border-radius:8px;padding:10px}
+.kpi b{display:block;font-size:22px;margin-top:4px}
+.bar-row{display:flex;align-items:center;gap:8px;margin:5px 0}
+.bar-label{width:210px;font-size:12px;flex:none}
+.bar-track{flex:1;background:#eef1f6;border-radius:4px;height:20px;position:relative}
+.bar{height:20px;border-radius:4px;color:#fff;font-size:11px;line-height:20px;padding-left:6px;white-space:nowrap}
+.tag{padding:2px 8px;border-radius:10px;color:#fff;font-size:11px}
+.Low{background:var(--green)}.Medium{background:var(--amber)}.High{background:var(--red)}
+.note{background:#eef4ff;border:1px solid #cfdcf6;border-radius:8px;padding:10px 12px;margin-top:10px;line-height:1.5}
+.alert{background:#ffebe9;border:1px solid #ffb4ae;border-radius:8px;padding:8px 12px;margin:6px 0}
+.ok{background:#e6f6ea;border:1px solid #a8dcb5;border-radius:8px;padding:8px 12px}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0}
+summary{cursor:pointer;font-weight:600}
+.legend span{display:inline-block;margin-right:14px}.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px}
+@media(max-width:850px){.layout{flex-direction:column}aside{width:100%;position:static}.bar-label{width:120px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Factory Reallocation & Shipping Optimization</h1>
+<p>Nassau Candy Distributor &middot; Unified Mentor internship project</p>
+</header>
+<div class="layout">
+<aside>
+<h3>Controls</h3>
+<label for="product">Product selector</label><select id="product"></select>
+<label>Region selector</label><div id="regions"></div>
+<label>Ship mode filter</label><div id="modes"></div>
+<label>Optimization priority: <span id="speedv"></span></label>
+<input type="range" id="speed" min="0" max="1" step="0.05" value="0.5">
+<div class="hint">0 = only profit, 1 = only speed</div>
+<label>Assumed extra freight: <span id="freightv"></span>% of Sales per +1000 km</label>
+<input type="range" id="freight" min="0" max="5" step="0.25" value="1">
+<div class="hint">Our own assumption. The dataset has no shipping-cost column.</div>
+<label>Top-N recommendations: <span id="topnv"></span></label>
+<input type="range" id="topn" min="3" max="30" step="1" value="10">
+</aside>
+<main>
+<div class="warn" id="banner"></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+</main>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const TABS = ["1. Factory Optimization Simulator","2. What-If Scenario Analysis","3. Recommendation Dashboard","4. Risk & Impact Panel","About data & models"];
+const state = {tab:0, product:D.products[0], regions:new Set(D.regions), modes:new Set(D.modes), speed:0.5, freight:D.default_freight, topn:10};
+const f1 = (x,d=1)=> (x===null||isNaN(x))?"-":Number(x).toFixed(d);
+const sgn = (x,d=2)=> (x>=0?"+":"")+Number(x).toFixed(d);
+
+// ---------------------------------------------------------------- calculations
+function computeCandidates(st){
+  const cur={}, alt={};
+  for(const r of D.agg){
+    const [prod,reg,mode,tf,n,sales,gp,pred,dist]=r;
+    if(!st.regions.has(reg)||!st.modes.has(mode)) continue;
+    const key=prod+"|"+reg;
+    if(tf===D.pf[prod]){
+      const c=cur[key]||(cur[key]={prod,reg,n:0,sales:0,gp:0,pred:0,dist:0});
+      c.n+=n;c.sales+=sales;c.gp+=gp;c.pred+=pred;c.dist+=dist;
+    }else{
+      const a=alt[key+"|"+tf]||(alt[key+"|"+tf]={prod,reg,tf,n:0,pred:0,dist:0});
+      a.n+=n;a.pred+=pred;a.dist+=dist;
+    }
+  }
+  const skill=Math.max(0,1-D.info.test_rmse/D.naive_rmse);
+  const out=[];
+  for(const k in alt){
+    const a=alt[k], c=cur[a.prod+"|"+a.reg]; if(!c) continue;
+    const curFactory=D.pf[a.prod];
+    const o={Product:a.prod,Region:a.reg,Current_Factory:curFactory,Alt_Factory:a.tf,Orders:c.n};
+    o.Cur_Lead=c.pred/c.n; o.Alt_Lead=a.pred/a.n;
+    o.Cur_Dist=c.dist/c.n; o.Alt_Dist=a.dist/a.n;
+    o.Lead_Gain_Days=o.Cur_Lead-o.Alt_Lead;
+    o.LTR=o.Lead_Gain_Days/o.Cur_Lead*100;
+    o.Distance_Change_km=o.Alt_Dist-o.Cur_Dist;
+    o.Profit_Change=-(st.freight/100)*c.sales*o.Distance_Change_km/1000;
+    o.Profit_Change_pct=o.Profit_Change/c.gp*100;
+    o.Risk_Current=D.risk[curFactory+"|"+a.reg]||0; o.Risk_Alt=D.risk[a.tf+"|"+a.reg]||0;
+    o.Risk_Reduction=o.Risk_Current-o.Risk_Alt;
+    o.Confidence=100*(0.5*Math.min(1,o.Orders/30)+0.5*skill);
+    out.push(o);
+  }
+  return out;
+}
+function minmax(arr){const mn=Math.min(...arr),mx=Math.max(...arr);return arr.map(v=>mx>mn?(v-mn)/(mx-mn):0);}
+function warningsOf(r){
+  const w=[];
+  if(r.Profit_Change_pct<-2) w.push("Profit falls by more than 2% (under freight assumption)");
+  if(r.Distance_Change_km>500) w.push("Longer shipping distance (+"+Math.round(r.Distance_Change_km)+" km)");
+  if(r.Orders<30) w.push("Thin data (<30 orders)");
+  if(r.Confidence<25) w.push("Low scenario confidence");
+  if(r.Lead_Gain_Days<=0) w.push("No predicted lead-time gain");
+  else if(r.Lead_Gain_Days<D.info.test_mae) w.push("Predicted gain ("+Math.round(r.Lead_Gain_Days)+" days) is smaller than the model's average error ("+Math.round(D.info.test_mae)+" days)");
+  return w;
+}
+function rankAll(st){
+  const c=computeCandidates(st); if(!c.length) return [];
+  const sp=minmax(c.map(r=>r.LTR)), pr=minmax(c.map(r=>r.Profit_Change_pct)), rk=minmax(c.map(r=>r.Risk_Reduction));
+  c.forEach((r,i)=>{
+    r.Score=0.7*(st.speed*sp[i]+(1-st.speed)*pr[i])+0.3*rk[i];
+    r.Warnings=warningsOf(r);
+    r.Risk_Level=r.Warnings.length>=3?"High":(r.Warnings.length>=1?"Medium":"Low");
+    r.Why="Move from "+r.Current_Factory+" to "+r.Alt_Factory+": predicted lead time changes by "+sgn(r.Lead_Gain_Days,1)+
+      " days ("+sgn(r.LTR,2)+"%), distance changes by "+sgn(r.Distance_Change_km,0)+" km, simulated profit change "+
+      sgn(r.Profit_Change_pct,2)+"%. Route variability (std) "+Math.round(r.Risk_Current)+" -> "+Math.round(r.Risk_Alt)+" days.";
+  });
+  return c.sort((a,b)=>b.Score-a.Score);
+}
+function std(a){if(a.length<2)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));}
+function kpis(ranked,topn){
+  const best=ranked.filter(r=>r.Lead_Gain_Days>0), top=best.slice(0,topn);
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  return {ltr:mean(top.map(r=>r.LTR)), stab:std(top.map(r=>r.Profit_Change_pct)), conf:mean(top.map(r=>r.Confidence)),
+          cov:new Set(best.map(r=>r.Product)).size/D.products.length*100};
+}
+
+// ---------------------------------------------------------------- drawing helpers
+const el=(h)=>h;
+function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+  rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function bars(items,fmt,lo,hi){ // items: [label,value,color]
+  return items.map(([l,v,c])=>{const w=hi>lo?Math.max(2,(v-lo)/(hi-lo)*100):50;
+    return '<div class="bar-row"><div class="bar-label">'+l+'</div><div class="bar-track"><div class="bar" style="width:'+w+'%;background:'+c+'">'+fmt(v)+'</div></div></div>';}).join('');}
+const tag=l=>'<span class="tag '+l+'">'+l+'</span>';
+
+// ---------------------------------------------------------------- tabs
+function tab1(ranked){
+  let h='<div class="card"><h2>Predicted performance of &ldquo;'+state.product+'&rdquo; at each factory</h2>';
+  const cf=D.pf[state.product], g={};
+  for(const r of D.agg){const [prod,reg,mode,tf,n,sales,gp,pred,dist]=r;
+    if(prod!==state.product||!state.regions.has(reg)||!state.modes.has(mode)) continue;
+    const x=g[tf]||(g[tf]={n:0,sales:0,pred:0,dist:0}); x.n+=n;x.sales+=sales;x.pred+=pred;x.dist+=dist;}
+  if(!g[cf]){return h+'<p>No orders for this product with the selected filters.</p></div>';}
+  const rows=Object.keys(g).map(f=>({f,lead:g[f].pred/g[f].n,dist:g[f].dist/g[f].n,sales:g[f].sales}));
+  const c=rows.find(r=>r.f===cf);
+  rows.forEach(r=>{r.dl=r.lead-c.lead;r.dd=r.dist-c.dist;r.dp=-(state.freight/100)*r.sales*r.dd/1000;});
+  rows.sort((a,b)=>a.lead-b.lead);
+  h+='<p>Current factory (official mapping): <b>'+cf+'</b>. All 5 factories are treated as eligible (assumption).</p>';
+  const lo=Math.min(...rows.map(r=>r.lead))*0.9, hi=Math.max(...rows.map(r=>r.lead))*1.03;
+  h+=bars(rows.map(r=>[r.f+(r.f===cf?' (current)':''),r.lead,r.f===cf?'#1f6feb':'#2da44e']),v=>f1(v,0)+' days',lo,hi);
+  h+=table(['Factory','Status','Predicted lead time (days)','Avg distance (km, approx.)','Lead time vs current (days)','Distance vs current (km)','Simulated profit change'],
+    rows.map(r=>[r.f,r.f===cf?'Current':'Alternative',f1(r.lead,2),f1(r.dist,0),sgn(r.dl,2),sgn(r.dd,0),sgn(r.dp,2)]));
+  const best=ranked.filter(r=>r.Product===state.product&&r.Lead_Gain_Days>0)[0];
+  h+='<div class="note">'+(best?'Top simulated option for this product: <b>'+best.Alt_Factory+'</b> (region '+best.Region+'). '+best.Why:
+     'Recommendation: keep the current factory. No alternative shows a predicted gain.')+'</div></div>';
+  return h;
+}
+function tab2(ranked){
+  let h='<div class="card"><h2>Current vs recommended assignment &ndash; '+state.product+'</h2>';
+  const pc=ranked.filter(r=>r.Product===state.product);
+  if(!pc.length) return h+'<p>No data for this product with the selected filters.</p></div>';
+  const best={}; pc.forEach(r=>{if(!best[r.Region]) best[r.Region]=r;});   // ranked is sorted, first = highest score
+  const b=Object.values(best);
+  const lo=Math.min(...b.map(r=>Math.min(r.Cur_Lead,r.Alt_Lead)))*0.9, hi=Math.max(...b.map(r=>Math.max(r.Cur_Lead,r.Alt_Lead)))*1.03;
+  h+='<div class="legend"><span><i style="background:#1f6feb"></i>Current</span><span><i style="background:#2da44e"></i>Recommended (simulated)</span></div>';
+  b.forEach(r=>{h+='<b>'+r.Region+'</b>'+bars([['Current: '+r.Current_Factory,r.Cur_Lead,'#1f6feb'],['Recommended: '+r.Alt_Factory,r.Alt_Lead,'#2da44e']],v=>f1(v,0)+' days',lo,hi);});
+  h+=table(['Region','Current factory','Recommended factory','Current lead (days)','Recommended lead (days)','Gain (days)','Gain (%)','Profit change (%)','Risk'],
+    b.map(r=>[r.Region,r.Current_Factory,r.Alt_Factory,f1(r.Cur_Lead,2),f1(r.Alt_Lead,2),sgn(r.Lead_Gain_Days,2),sgn(r.LTR,2),sgn(r.Profit_Change_pct,2),tag(r.Risk_Level)]));
+  h+='<div class="note"><b>Assumptions used</b><ul><li>Predicted lead time comes from the <b>'+D.info.best_model+'</b> using Factory, Region, Ship Mode and approximate Distance.</li>'+
+     '<li>Distance = straight line from the official factory coordinates to an approximate centre of the customer\'s state/province (our assumption).</li>'+
+     '<li>Profit change assumes extra freight of <b>'+state.freight+'% of Sales per +1000 km</b> (change it in the sidebar). Real factory costs are unknown.</li>'+
+     '<li>The recommended factory is the highest-scoring alternative for each region at the current speed/profit setting ('+state.speed.toFixed(2)+').</li></ul></div></div>';
+  return h;
+}
+function tab3(ranked){
+  const pos=ranked.filter(r=>r.Lead_Gain_Days>0), top=pos.slice(0,state.topn);
+  let h='<div class="card"><h2>Top '+state.topn+' ranked reassignment suggestions (simulated)</h2>'+
+        '<p class="hint">Score = 0.7 &times; (speed weight &times; lead-time gain + (1 &minus; speed weight) &times; profit change) + 0.3 &times; risk reduction. Each part scaled 0&ndash;1.</p>';
+  if(!top.length) return h+'<p>No candidate with a predicted gain under the current filters.</p></div>';
+  h+=table(['#','Product','Region','Current factory','Alternative factory','Gain (days)','Reduction (%)','Distance change (km)','Profit change (%)','Confidence','Risk','Score'],
+    top.map((r,i)=>[i+1,r.Product,r.Region,r.Current_Factory,r.Alt_Factory,f1(r.Lead_Gain_Days,2),f1(r.LTR,2),sgn(r.Distance_Change_km,0),sgn(r.Profit_Change_pct,2),f1(r.Confidence,1),tag(r.Risk_Level),f1(r.Score,2)]));
+  const hi=Math.max(...top.map(r=>r.LTR));
+  h+='<h3>Simulated lead-time reduction (%)</h3>'+bars(top.map(r=>[r.Product+' | '+r.Region+' &rarr; '+r.Alt_Factory,r.LTR,{Low:'#2da44e',Medium:'#bf8700',High:'#cf222e'}[r.Risk_Level]]),v=>f1(v,2)+'%',0,hi);
+  h+='<h3>Why each recommendation was made</h3>';
+  top.forEach((r,i)=>{h+='<details><summary>#'+(i+1)+' '+r.Product+' ('+r.Region+') &rarr; '+r.Alt_Factory+' '+tag(r.Risk_Level)+'</summary><p>'+r.Why+'</p>'+
+    (r.Warnings.length?'<ul>'+r.Warnings.map(w=>'<li>Warning: '+w+'</li>').join('')+'</ul>':'')+'</details>';});
+  return h+'</div>';
+}
+function scatter(pos){
+  const W=640,H=300,m=48, xs=pos.map(r=>r.LTR), ys=pos.map(r=>r.Profit_Change_pct);
+  const x0=Math.min(0,...xs),x1=Math.max(...xs)*1.05,y0=Math.min(...ys,0)*1.1,y1=Math.max(...ys,0)*1.1||1;
+  const X=v=>m+(v-x0)/(x1-x0||1)*(W-m-10), Y=v=>H-m-(v-y0)/(y1-y0||1)*(H-m-10);
+  const col={Low:'#2da44e',Medium:'#bf8700',High:'#cf222e'};
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:700px;background:#fff;border:1px solid #d9dfe8;border-radius:8px">';
+  s+='<line x1="'+m+'" y1="'+Y(0)+'" x2="'+(W-10)+'" y2="'+Y(0)+'" stroke="#999" stroke-dasharray="4"/>';
+  s+='<line x1="'+m+'" y1="10" x2="'+m+'" y2="'+(H-m)+'" stroke="#999"/><line x1="'+m+'" y1="'+(H-m)+'" x2="'+(W-10)+'" y2="'+(H-m)+'" stroke="#999"/>';
+  pos.forEach(r=>{s+='<circle cx="'+X(r.LTR)+'" cy="'+Y(r.Profit_Change_pct)+'" r="'+(3+Math.min(9,Math.sqrt(r.Orders)/6))+'" fill="'+col[r.Risk_Level]+'" fill-opacity=".6"><title>'+r.Product+' | '+r.Region+' -> '+r.Alt_Factory+'</title></circle>';});
+  s+='<text x="'+(W/2)+'" y="'+(H-10)+'" font-size="11" text-anchor="middle">Simulated lead-time reduction (%)</text>';
+  s+='<text x="12" y="'+(H/2)+'" font-size="11" transform="rotate(-90 12 '+(H/2)+')" text-anchor="middle">Simulated profit change (%)</text>';
+  s+='<text x="'+(m-4)+'" y="'+(H-m+14)+'" font-size="10" text-anchor="end">'+f1(x0,1)+'</text><text x="'+(W-10)+'" y="'+(H-m+14)+'" font-size="10" text-anchor="end">'+f1(x1,1)+'</text>';
+  s+='<text x="'+(m-4)+'" y="'+Y(y1)+'" font-size="10" text-anchor="end">'+f1(y1,1)+'</text><text x="'+(m-4)+'" y="'+Y(y0)+'" font-size="10" text-anchor="end">'+f1(y0,1)+'</text></svg>';
+  return s;
+}
+function tab4(ranked){
+  const k=kpis(ranked,state.topn), pos=ranked.filter(r=>r.Lead_Gain_Days>0);
+  let h='<div class="card"><h2>Risk & Impact Panel</h2><div class="kpis">'+
+   '<div class="kpi">Lead Time Reduction % (avg of top-N)<b>'+f1(k.ltr,2)+'%</b></div>'+
+   '<div class="kpi">Profit Impact Stability (std, % pts)<b>'+f1(k.stab,2)+'</b></div>'+
+   '<div class="kpi">Scenario Confidence Score (0-100)<b>'+f1(k.conf,1)+'</b></div>'+
+   '<div class="kpi">Recommendation Coverage<b>'+f1(k.cov,0)+'%</b></div></div>'+
+   '<p class="hint">KPI formulas are PROPOSED definitions (the official page gives no formula). See the research paper.</p>';
+  if(pos.length){
+    h+='<div class="legend"><span><i style="background:#2da44e"></i>Low risk</span><span><i style="background:#bf8700"></i>Medium risk</span><span><i style="background:#cf222e"></i>High risk</span></div>'+scatter(pos);
+    h+='<h3>High-risk reassignment warnings</h3>';
+    const high=pos.filter(r=>r.Risk_Level==="High").slice(0,15);
+    if(!high.length) h+='<div class="ok">No high-risk candidates under the current filters.</div>';
+    high.forEach(r=>{h+='<div class="alert"><b>'+r.Product+' ('+r.Region+') &rarr; '+r.Alt_Factory+':</b> '+r.Warnings.join('; ')+'</div>';});
+  }
+  h+='<div class="note">Profit figures use only Sales and Gross Profit from the data plus the freight assumption above. They are sensitivity estimates, not forecasts.</div></div>';
+  return h;
+}
+function tab5(){
+  let h='<div class="card"><h2>Model comparison (actual results, days)</h2>'+
+   table(['Feature set','Model','RMSE','MAE','R&sup2;','CV RMSE (5-fold)'],D.model_results.map(r=>r.map((v,i)=>i>=2?Number(v).toFixed(i===4?4:2):v)))+
+   '<p class="hint">A = official features, B = + distance &amp; units, C = + order year/month (extra experiment), D = factory-level (used in this dashboard).</p></div>';
+  h+='<div class="card"><h2>Are lead-time differences real? (Kruskal-Wallis)</h2>'+table(['Grouping','H','p-value','Lowest group mean','Highest group mean'],D.stats)+'</div>';
+  h+='<div class="card"><h2>Route clusters (KMeans, k = 3)</h2>'+table(['Cluster','Routes','Orders','Avg lead time (days)','Avg distance (km, approx.)'],D.clusters)+'</div>';
+  h+='<div class="card"><h2>Limitations</h2><ul>'+D.limits.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+  return h;
+}
+
+// ---------------------------------------------------------------- page
+function render(){
+  document.getElementById('speedv').textContent=state.speed.toFixed(2);
+  document.getElementById('freightv').textContent=state.freight;
+  document.getElementById('topnv').textContent=state.topn;
+  document.querySelectorAll('#tabs button').forEach((b,i)=>b.className=i===state.tab?'on':'');
+  const v=document.getElementById('view');
+  if(!state.regions.size||!state.modes.size){v.innerHTML='<div class="card">Please select at least one region and one ship mode.</div>';return;}
+  const ranked=rankAll(state);
+  v.innerHTML=[()=>tab1(ranked),()=>tab2(ranked),()=>tab3(ranked),()=>tab4(ranked),tab5][state.tab]();
+}
+function init(){
+  document.getElementById('banner').innerHTML='<b>Read first:</b> (1) Lead time = Ship Date &minus; Order Date exactly as supplied (about 900&ndash;1,640 days), so use it for RELATIVE comparison only. '+
+   '(2) The model has almost no predictive skill (test R&sup2; = '+D.info.test_r2.toFixed(4)+'). (3) Every &ldquo;improvement&rdquo; is a SIMULATION, not an achieved saving. '+
+   '(4) Factory eligibility, capacity and factory costs are not in the data.';
+  const sel=document.getElementById('product');
+  sel.innerHTML=D.products.map(p=>'<option>'+p+'</option>').join(''); sel.onchange=()=>{state.product=sel.value;render();};
+  const mk=(id,items,set)=>{const c=document.getElementById(id);c.innerHTML=items.map(x=>'<label class="chk"><input type="checkbox" checked value="'+x+'"> '+x+'</label>').join('');
+    c.querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?set.add(i.value):set.delete(i.value);render();});};
+  mk('regions',D.regions,state.regions); mk('modes',D.modes,state.modes);
+  const sl=(id,key,num)=>{const e=document.getElementById(id);e.value=state[key];e.oninput=()=>{state[key]=parseFloat(e.value);render();};};
+  sl('speed','speed'); sl('freight','freight'); sl('topn','topn');
+  document.getElementById('tabs').innerHTML=TABS.map((t,i)=>'<button>'+t+'</button>').join('');
+  document.querySelectorAll('#tabs button').forEach((b,i)=>b.onclick=()=>{state.tab=i;render();});
+  render();
+}
+if(typeof document!=='undefined' && document.getElementById('view')) init();
+</script>
+</body>
+</html>

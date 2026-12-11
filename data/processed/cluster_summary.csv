@@ -1,0 +1,4 @@
+Cluster Name,Routes,Orders,Avg_Lead_Time,Avg_Distance_km
+Cluster 0,7,9181,1321.7,2112.5
+Cluster 1,9,966,1302.8,1172.0
+Cluster 2,4,47,1308.4,2036.9

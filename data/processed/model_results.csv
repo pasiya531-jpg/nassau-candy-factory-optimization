@@ -1,0 +1,14 @@
+Feature set,Model,RMSE,MAE,R2,CV RMSE (5-fold)
+-,Naive (always predict mean),262.432,210.808,0.0,262.432
+A_official,Linear Regression (baseline),266.6702,215.2797,-0.0055,263.0185
+A_official,Random Forest,266.1458,214.6982,-0.0016,263.2966
+A_official,Gradient Boosting,266.2088,214.9844,-0.0021,263.192
+B_with_distance,Linear Regression (baseline),266.9069,215.2558,-0.0073,263.0921
+B_with_distance,Random Forest,267.1484,215.0763,-0.0092,263.3172
+B_with_distance,Gradient Boosting,267.0648,215.234,-0.0085,263.416
+C_with_dates,Linear Regression (baseline),182.5828,181.5383,0.5286,182.6138
+C_with_dates,Random Forest,182.0916,179.7289,0.5312,181.5024
+C_with_dates,Gradient Boosting,182.543,180.4912,0.5288,182.2614
+D_factory_level,Linear Regression (baseline),265.9578,214.8577,-0.0002,262.5645
+D_factory_level,Random Forest,266.1861,214.3843,-0.0019,262.7023
+D_factory_level,Gradient Boosting,266.249,214.6343,-0.0024,262.8554

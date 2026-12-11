@@ -1,0 +1,21 @@
+Factory,Region,Orders,Avg_Lead_Time,Lead_Time_Std,Avg_Distance_km,Total_Profit,Cluster,Cluster Name
+Lot's O' Nuts,Atlantic,1661,1326.83,255.99,3232.64,15315.63,0,Cluster 0
+Lot's O' Nuts,Gulf,897,1313.98,266.59,2658.96,8313.42,0,Cluster 0
+Lot's O' Nuts,Interior,1321,1324.2,258.41,1745.8,12353.56,0,Cluster 0
+Lot's O' Nuts,Pacific,1813,1317.53,266.67,1005.16,16788.44,0,Cluster 0
+Secret Factory,Atlantic,72,1349.25,280.72,1147.31,1499.85,1,Cluster 1
+Secret Factory,Gulf,37,1332.54,304.83,1134.72,480.0,1,Cluster 1
+Secret Factory,Interior,45,1289.09,311.23,702.15,806.8,1,Cluster 1
+Secret Factory,Pacific,63,1307.73,276.18,2273.0,1558.05,1,Cluster 1
+Sugar Shack,Atlantic,18,1375.39,274.61,1721.15,63.81,1,Cluster 1
+Sugar Shack,Gulf,4,1091.25,210.45,2248.58,23.24,2,Cluster 2
+Sugar Shack,Interior,8,1318.62,235.26,1314.11,23.39,2,Cluster 2
+Sugar Shack,Pacific,3,1516.67,210.16,2023.86,10.79,2,Cluster 2
+The Other Factory,Atlantic,38,1282.74,262.17,1443.99,54.75,1,Cluster 1
+The Other Factory,Gulf,19,1272.63,272.73,714.63,26.5,1,Cluster 1
+The Other Factory,Interior,11,1206.64,274.43,877.05,9.75,1,Cluster 1
+The Other Factory,Pacific,32,1307.22,251.42,2560.92,61.25,2,Cluster 2
+Wicked Choccy's,Atlantic,1197,1315.97,255.39,1202.58,10039.66,0,Cluster 0
+Wicked Choccy's,Gulf,663,1309.11,259.9,534.21,5857.51,1,Cluster 1
+Wicked Choccy's,Interior,950,1324.55,266.33,1520.08,8088.99,0,Cluster 0
+Wicked Choccy's,Pacific,1342,1329.1,266.22,3422.41,12067.41,0,Cluster 0
