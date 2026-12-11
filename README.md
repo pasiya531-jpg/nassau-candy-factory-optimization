@@ -6,7 +6,7 @@ Only the supplied file `data/raw/Nassau_Candy_Distributor.csv` (10,194 rows, 18 
 Factory coordinates and the product -> factory table are copied from the official project page (`src/config.py`).
 
 ## Live dashboard
-Streamlit app: (paste your Streamlit link here)
+Streamlit app: (https://gvxkafoqup3stv93tdugh6.streamlit.app/)
 Offline copy: open `dashboard.html` in any browser (same four modules and controls, no installation needed).
 
 ## How to run on your own computer
